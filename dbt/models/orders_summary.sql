@@ -6,7 +6,7 @@ SELECT
     o.o_orderdate                           AS order_date,
     o.o_totalprice                          AS order_total_price,
     COUNT(l.l_linenumber)                   AS line_item_count,
-    SUM(l.l_quantity)                       AS total_quantity,
+    SUM(l.l_quantity)                       AS total_quantity1,
     SUM(l.l_extendedprice)                  AS total_extended_price,
     SUM(l.l_extendedprice * (1 - l.l_discount)) AS total_net_price,
     SUM(l.l_extendedprice * (1 - l.l_discount) * (1 + l.l_tax)) AS total_charged_price
