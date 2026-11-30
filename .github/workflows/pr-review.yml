@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "dbt/models/**"
+      - ".github/workflows/pr-review.yml"
   workflow_dispatch:
 
 permissions:
