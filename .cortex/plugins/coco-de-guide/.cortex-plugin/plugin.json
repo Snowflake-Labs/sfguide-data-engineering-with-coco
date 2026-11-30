@@ -1,0 +1,12 @@
+{
+  "name": "coco-de-guide",
+  "version": "1.0.0",
+  "description": "dbt data engineering conventions and workflows for the TPCH_TRANSFORMED project",
+  "author": {
+    "name": "Mukesh Shukla",
+    "email": "mukesh.shukla@snowflake.com"
+  },
+  "skills": "./skills",
+  "agents": "./agents",
+  "hooks": "./hooks/hooks.json"
+}
