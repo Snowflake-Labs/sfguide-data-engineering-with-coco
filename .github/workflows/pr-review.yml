@@ -31,8 +31,20 @@ jobs:
           fi
           mkdir -p ~/.snowflake
           key_file="$HOME/.snowflake/ci_rsa_key.p8"
-          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY" > "$key_file"
+          # Rebuild the PEM so pasted secrets with lost/CRLF/literal-\n line breaks still parse.
+          body="$(printf '%s' "$SNOWFLAKE_PRIVATE_KEY" \
+            | sed -e 's/\\n/ /g' -e 's/-----[A-Z ]*-----//g' | tr -d ' \r\n\t')"
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            printf '%s' "$body" | fold -w 64
+            echo
+            echo "-----END PRIVATE KEY-----"
+          } > "$key_file"
           chmod 600 "$key_file"
+          if ! openssl pkey -in "$key_file" -noout 2>/dev/null; then
+            echo "::error::SNOWFLAKE_PRIVATE_KEY is not a valid unencrypted PKCS#8 private key"
+            exit 1
+          fi
           cat > ~/.snowflake/connections.toml <<EOF
           [default]
           account = "${SNOWFLAKE_ACCOUNT}"
