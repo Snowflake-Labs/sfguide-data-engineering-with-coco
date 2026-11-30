@@ -71,18 +71,24 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run dbt-review agent
+        id: review
         run: |
           set +e
           cortex --print "Use the dbt-review agent to review the changes in this PR" \
             > review.md 2> review.err
           status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
           echo "cortex exit code: $status"
           cat review.err >&2
-          if [ ! -s review.md ]; then
+          if [ "$status" -ne 0 ] || [ ! -s review.md ]; then
             {
               echo "## dbt PR Review"
               echo
-              echo "The dbt-review agent produced no output (exit code $status). Check the workflow logs."
+              echo "The dbt-review agent failed (exit code $status). Last lines of its error output:"
+              echo
+              echo '```'
+              tail -n 40 review.err
+              echo '```'
             } > review.md
           fi
 
@@ -92,3 +98,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh pr comment "${{ github.event.pull_request.number }}" --body-file review.md
+
+      - name: Fail if the review did not run
+        if: steps.review.outputs.status != '0'
+        run: |
+          echo "::error::dbt-review agent exited with code ${{ steps.review.outputs.status }}"
+          exit 1
