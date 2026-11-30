@@ -41,8 +41,19 @@ jobs:
 
       - name: Run dbt-review agent
         run: |
+          set +e
           cortex --print "Use the dbt-review agent to review the changes in this PR" \
-            > review.md 2>/dev/null || true
+            > review.md 2> review.err
+          status=$?
+          echo "cortex exit code: $status"
+          cat review.err >&2
+          if [ ! -s review.md ]; then
+            {
+              echo "## dbt PR Review"
+              echo
+              echo "The dbt-review agent produced no output (exit code $status). Check the workflow logs."
+            } > review.md
+          fi
 
       - name: Post review as PR comment
         if: github.event_name == 'pull_request'
