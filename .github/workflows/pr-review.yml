@@ -22,17 +22,47 @@ jobs:
       - name: Configure Snowflake connection
         env:
           SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
-          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
         run: |
+          if [ -z "$SNOWFLAKE_ACCOUNT" ] || [ -z "$SNOWFLAKE_PRIVATE_KEY" ]; then
+            echo "::error::SNOWFLAKE_ACCOUNT and SNOWFLAKE_PRIVATE_KEY secrets must be set"
+            exit 1
+          fi
           mkdir -p ~/.snowflake
+          key_file="$HOME/.snowflake/ci_rsa_key.p8"
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY" > "$key_file"
+          chmod 600 "$key_file"
           cat > ~/.snowflake/connections.toml <<EOF
           [default]
           account = "${SNOWFLAKE_ACCOUNT}"
-          user = "${SNOWFLAKE_USER}"
-          password = "${SNOWFLAKE_PASSWORD}"
+          user = "GITHUB_CI_USER"
+          authenticator = "SNOWFLAKE_JWT"
+          private_key_file = "${key_file}"
+          role = "GITHUB_CI_ROLE"
+          warehouse = "DEMO_WH"
+          database = "DEMO_DB"
+          schema = "TPCH_TRANSFORMED_CI"
           EOF
           chmod 600 ~/.snowflake/connections.toml
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml <<EOF
+          coco_de_guide:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: "${SNOWFLAKE_ACCOUNT}"
+                user: GITHUB_CI_USER
+                private_key_path: "${key_file}"
+                role: GITHUB_CI_ROLE
+                database: DEMO_DB
+                warehouse: DEMO_WH
+                schema: TPCH_TRANSFORMED_CI
+                threads: 4
+          EOF
+
+      - name: Install dbt
+        run: pip install --quiet dbt-snowflake
 
       - name: Install CoCo CLI
         run: |
