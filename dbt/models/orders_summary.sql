@@ -5,7 +5,7 @@ SELECT
     o.o_orderpriority                       AS order_priority,
     o.o_orderdate                           AS order_date,
     o.o_totalprice                          AS order_total_price,
-    COUNT(l.l_linenumber)                   AS line_item_count,
+    COUNT(l.l_linenumber)                   AS line_item_count1,
     SUM(l.l_quantity)                       AS total_quantity1,
     SUM(l.l_extendedprice)                  AS total_extended_price,
     SUM(l.l_extendedprice * (1 - l.l_discount)) AS total_net_price,
