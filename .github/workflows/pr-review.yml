@@ -1,0 +1,74 @@
+name: dbt PR Review
+
+on:
+  pull_request:
+    paths:
+      - "dbt/models/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dbt-review:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      DBT_PROFILES_DIR: ${{ github.workspace }}/.github/dbt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dbt (used by the dbt-review agent)
+        run: pip install dbt-core dbt-snowflake
+
+      - name: Configure Snowflake connection
+        run: |
+          mkdir -p ~/.snowflake
+          cat > ~/.snowflake/connections.toml <<EOF
+          [default]
+          account = "${SNOWFLAKE_ACCOUNT}"
+          user = "${SNOWFLAKE_USER}"
+          password = "${SNOWFLAKE_PASSWORD}"
+          EOF
+          chmod 600 ~/.snowflake/connections.toml
+
+      - name: Install CoCo CLI
+        run: |
+          curl -LsS https://ai.snowflake.com/static/cc-scripts/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run dbt-review agent
+        run: |
+          cortex --print "Use the dbt-review agent to review the changes in this PR" \
+            --plugin-dir .cortex/plugins/coco-de-guide \
+            --allowed-tools bash,read,grep,glob,task \
+            > review.md 2> cortex-stderr.log || true
+          echo "::group::cortex stderr"
+          cat cortex-stderr.log
+          echo "::endgroup::"
+
+      - name: Post review comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let body = fs.existsSync('review.md') ? fs.readFileSync('review.md', 'utf8').trim() : '';
+            if (!body) {
+              body = 'The dbt-review agent produced no output. Check the workflow logs for details.';
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `## dbt-review\n\n${body}`,
+            });
