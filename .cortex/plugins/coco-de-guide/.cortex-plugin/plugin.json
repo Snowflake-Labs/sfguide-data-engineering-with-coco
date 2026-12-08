@@ -1,0 +1,12 @@
+{
+  "name": "coco-de-guide",
+  "version": "1.0.0",
+  "description": "dbt + Snowflake data engineering conventions and workflows for the CoCo DE guide project",
+  "author": {
+    "name": "Enrique Plata",
+    "email": "enrique.plata@snowflake.com"
+  },
+  "skills": "./skills",
+  "agents": "./agents",
+  "hooks": "./hooks/hooks.json"
+}
