@@ -48,13 +48,20 @@ jobs:
 
       - name: Run dbt-review agent
         run: |
+          echo "Changed models vs origin/main:"
+          git diff --name-only origin/main -- 'dbt/models/*.sql' || true
+          echo "Starting dbt-review agent at $(date -u +%H:%M:%SZ)..."
+          # Stream both stdout and stderr live to the job log while still capturing them
           cortex --print "Use the dbt-review agent to review the changes in this PR" \
             --plugin-dir .cortex/plugins/coco-de-guide \
             --allowed-tools bash,read,grep,glob,task \
-            > review.md 2> cortex-stderr.log || true
-          echo "::group::cortex stderr"
-          cat cortex-stderr.log
-          echo "::endgroup::"
+            2> >(tee cortex-stderr.log >&2) | tee review.md || true
+          echo "dbt-review agent finished at $(date -u +%H:%M:%SZ)"
+
+      - name: Publish review to job summary
+        if: always()
+        run: |
+          if [ -s review.md ]; then cat review.md >> "$GITHUB_STEP_SUMMARY"; else echo "No review output — see the Run dbt-review agent step log." >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Post review comment
         if: github.event_name == 'pull_request'
