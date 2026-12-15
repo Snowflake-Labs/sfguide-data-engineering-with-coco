@@ -1,0 +1,46 @@
+==================== 2026-12-15T17:43:08.388644Z | 01a27acd-0d60-75e3-9eca-2ff47369f18f ====================
+17:43:08.388829 [info ]: Installing dbt project and profile setup
+17:43:08.476282 [info ]: Info Created .vscode/extensions.json with dbt extension recommendation
+17:43:08.477728 [info ]: Success Project created successfully!
+17:43:08.478179 [info ]: Info Project name: jaffle_shop
+17:43:08.478696 [info ]: Info Project directory: jaffle_shop
+17:43:08.479269 [info ]: Info Setting up your profile...
+17:43:08.479730 [info ]: Info Creating new profile...
+17:44:14.712298 [info ]: Success Profile written to C:\Users\xiongc35\.dbt\profiles.yml
+17:44:14.712541 [info ]: Validating profile inputs, adapters, and connection
+
+17:44:14.712637 [info ]: dbt 2.0.20
+17:44:14.712923 [info ]: Started loading project
+17:44:14.714465 [info ]: Loading ~/.dbt/profiles.yml
+17:44:14.716171 [info ]: Finished loading project [  0.00s]
+17:44:14.716371 [info ]: Started debugging
+17:44:14.716452 [info ]: Debugging profile: dev
+17:44:14.716644 [info ]: Debugging dbt version: 2.0.20
+17:44:14.716839 [info ]: Debugging platform: windows x86_64 (windows)
+17:44:14.716998 [info ]: Debugging adapter type: snowflake (remote)
+17:44:14.805996 [info ]: Debugging dependencies:
+  git: OK
+17:44:14.806454 [info ]: Debugging connection:
+  "account": "UAWIDUC-MV50209",
+  "user": "CHIAGAO123",
+  "database": "DEMO_DB",
+  "warehouse": "DEMO_WH",
+  "schema": "TPCH_TRANSFORMED"
+17:44:14.807250 [debug]: Snowflake driver resolved: snowflake 0.21.0.dev+dbt0.21.26
+17:44:16.966837 [debug]: borrow_tlocal_connection() took 2.1596462s
+17:44:16.968575 [debug]: create_debug_span(...).entered() took 106µs
+17:44:17.069103 [debug]: stmt.execute() (submit+wait_for_completion, returns reader) took 100.3515ms
+17:44:17.069134 [debug]: reader.schema() took 6.9µs
+17:44:17.071229 [debug]: do_execute(conn) (closure: stmt.execute + schema + batch loop) took 102.6232ms
+17:44:17.071313 [debug]: concat_batches + normalize_result_column_names took 67.2µs
+17:44:17.071338 [debug]: record_current_span_status_from_attrs took 19.1µs
+17:44:17.071352 [debug]: Query executed on node unknown:
+select 1 as id
+17:44:17.071373 [debug]: drop(query_span_guard) (span exit/export) took 30.1µs
+17:44:17.071499 [debug]: adapter.execute() (full call, incl. adbc_execute_with_options) took 104.6353ms
+17:44:17.071538 [info ]: Debugging connection test: OK (2.3s)
+17:44:17.072101 [info ]: Debugged All checks passed!
+17:44:17.072358 [info ]: Finished debugging [  2.36s]
+17:44:17.202770 [info ]: 
+==================== Execution Summary =====================
+Finished 'init' successfully for target 'dev' [1m 9s]

@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/xiongc35/AppData/Local/Programs/Git/bin/bash.exe C:/Users/xiongc35/ONEDRI~1/Desktop/Coco/SFGUID~1/CORTEX~1/plugins/COCO-D~1/hooks/VALIDA~1.SH",
+            "timeout": 10,
+            "enabled": true,
+            "statusMessage": "Checking for production dbt runs..."
+          }
+        ]
+      }
+    ]
+  }
+}
