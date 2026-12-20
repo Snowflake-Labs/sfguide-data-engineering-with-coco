@@ -1,0 +1,12 @@
+{
+  "name": "coco-de-guide",
+  "version": "1.0.0",
+  "description": "dbt data engineering workflow for the TPC-H CoCo guide project",
+  "author": {
+    "name": "JB Ryu",
+    "email": "ryuxx018@gmail.com"
+  },
+  "skills": "./skills",
+  "agents": "./agents",
+  "hooks": "./hooks/hooks.json"
+}

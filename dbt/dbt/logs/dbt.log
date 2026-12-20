@@ -1,0 +1,24 @@
+==================== 2026-12-15T02:43:51.034704Z | 01a27795-ba69-7370-be7c-c168c998f1e3 ====================
+02:43:51.037205 [info ]: dbt 2.0.19
+02:43:51.040065 [info ]: Started loading project
+02:43:51.041657 [info ]: Finished loading project [  0.00s]
+02:43:51.042429 [error]: [IoError (dbt1001)]: Cannot open file /Users/chunx034/repos/sfguide-data-engineering-with-coco/dbt/dbt/dbt_project.yml: Failed to open file: /Users/chunx034/repos/sfguide-data-engineering-with-coco/dbt/dbt/dbt_project.yml: No such file or directory (os error 2): No such file or directory (os error 2)
+02:43:52.186948 [info ]: 
+==================== Execution Summary =====================
+Finished 'build' with 1 error [1.2s]
+==================== 2026-12-15T02:44:19.544506Z | 01a27796-29c5-7443-8782-4bfb1213adb5 ====================
+02:44:19.547087 [info ]: dbt 2.0.19
+02:44:19.550150 [info ]: Started loading project
+02:44:19.551933 [info ]: Finished loading project [  0.00s]
+02:44:19.553149 [error]: [IoError (dbt1001)]: Cannot open file /Users/chunx034/repos/sfguide-data-engineering-with-coco/dbt/dbt/dbt_project.yml: Failed to open file: /Users/chunx034/repos/sfguide-data-engineering-with-coco/dbt/dbt/dbt_project.yml: No such file or directory (os error 2): No such file or directory (os error 2)
+02:44:20.410179 [info ]: 
+==================== Execution Summary =====================
+Finished 'build' with 1 error [865ms]
+==================== 2026-12-15T02:45:37.340946Z | 01a27797-59a5-79c0-b10e-04265197ead0 ====================
+02:45:37.344430 [info ]: dbt 2.0.19
+02:45:37.347560 [info ]: Started loading project
+02:45:37.350103 [info ]: Finished loading project [  0.00s]
+02:45:37.351539 [error]: [IoError (dbt1001)]: Cannot open file /Users/chunx034/repos/sfguide-data-engineering-with-coco/dbt/dbt/dbt_project.yml: Failed to open file: /Users/chunx034/repos/sfguide-data-engineering-with-coco/dbt/dbt/dbt_project.yml: No such file or directory (os error 2): No such file or directory (os error 2)
+02:45:38.955476 [info ]: 
+==================== Execution Summary =====================
+Finished 'build' with 1 error [1.6s]
