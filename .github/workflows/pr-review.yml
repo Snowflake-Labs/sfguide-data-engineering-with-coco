@@ -82,14 +82,33 @@ jobs:
           curl -LsS https://ai.snowflake.com/static/cc-scripts/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Build changed dbt models
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          mkdir -p review_inputs
+          base="${BASE_SHA:-origin/main}"
+          git diff --name-only --diff-filter=d "$base" HEAD > review_inputs/changed_files.txt
+          grep -E '^dbt/models/.*\.sql$' review_inputs/changed_files.txt \
+            | xargs -r -n1 basename | sed 's/\.sql$//' > review_inputs/changed_models.txt
+          echo "Changed models:"; cat review_inputs/changed_models.txt
+          if [ -s review_inputs/changed_models.txt ]; then
+            dbt build --project-dir dbt/ --select $(tr '\n' ' ' < review_inputs/changed_models.txt) \
+              > review_inputs/dbt_build.log 2>&1
+            echo "dbt build exit code: $?" >> review_inputs/dbt_build.log
+          else
+            echo "No changed models under dbt/models/; dbt build skipped." > review_inputs/dbt_build.log
+          fi
+          tail -n 30 review_inputs/dbt_build.log
+
       - name: Run dbt-review agent
         id: review
         run: |
           set +e
-          cortex --print "Review the changes in this PR by following the instructions in .cortex/plugins/coco-de-guide/agents/dbt-review.md yourself. Do not delegate to a subagent. Run the git and dbt commands it lists and report real build results in its output format." \
+          cortex --print "Review this PR against the conventions in .cortex/plugins/coco-de-guide/agents/dbt-review.md. Do not run any commands: the workflow already ran them. Changed files are in review_inputs/changed_files.txt, changed models in review_inputs/changed_models.txt, and the real dbt build output in review_inputs/dbt_build.log. Use that log for each model's Build result, read the model SQL and dbt/models/_schema.yml for conventions 2 and 3, check changed files for dbt run usage for convention 1, and reply in the Output Format from dbt-review.md." \
             -w "$GITHUB_WORKSPACE" \
-            --plugin-dir "$GITHUB_WORKSPACE/.cortex/plugins/coco-de-guide" \
-            --allowed-tools "Bash(git *),Bash(dbt *),read,grep,glob" \
+            --allowed-tools "read,grep,glob" \
             > review.md 2> review.err
           status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
