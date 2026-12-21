@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "dbt/models/**"
+      - "jaffle_shop/**"
       - ".github/workflows/pr-review.yml"
   workflow_dispatch:
 
@@ -72,6 +73,16 @@ jobs:
                 warehouse: DEMO_WH
                 schema: TPCH_TRANSFORMED_CI
                 threads: 4
+              jaffle_ci:
+                type: snowflake
+                account: "${SNOWFLAKE_ACCOUNT}"
+                user: GITHUB_CI_USER
+                private_key_path: "${key_file}"
+                role: GITHUB_CI_ROLE
+                database: DEMO_DB
+                warehouse: DEMO_WH
+                schema: JAFFLE_SHOP_CI
+                threads: 4
           EOF
 
       - name: Install dbt
@@ -101,12 +112,24 @@ jobs:
             echo "No changed models under dbt/models/; dbt build skipped." > review_inputs/dbt_build.log
           fi
           tail -n 30 review_inputs/dbt_build.log
+          # jaffle_shop is small and seed-backed, so build the whole project (seeds, upstream
+          # views, tests) into its own JAFFLE_SHOP_CI schemas whenever anything in it changes.
+          if grep -q '^jaffle_shop/' review_inputs/changed_files.txt; then
+            {
+              dbt deps --project-dir jaffle_shop/ --target jaffle_ci
+              dbt build --project-dir jaffle_shop/ --target jaffle_ci
+              echo "dbt build exit code: $?"
+            } > review_inputs/jaffle_build.log 2>&1
+          else
+            echo "No changes under jaffle_shop/; build skipped." > review_inputs/jaffle_build.log
+          fi
+          tail -n 30 review_inputs/jaffle_build.log
 
       - name: Run dbt-review agent
         id: review
         run: |
           set +e
-          cortex --print "Review this PR against the conventions in .cortex/plugins/coco-de-guide/agents/dbt-review.md. Do not run any commands: the workflow already ran them. Changed files are in review_inputs/changed_files.txt, changed models in review_inputs/changed_models.txt, and the real dbt build output in review_inputs/dbt_build.log. Use that log for each model's Build result, read the model SQL and dbt/models/_schema.yml for conventions 2 and 3, check changed files for dbt run usage for convention 1, and reply in the Output Format from dbt-review.md." \
+          cortex --print "Review this PR against the conventions in .cortex/plugins/coco-de-guide/agents/dbt-review.md. Do not run any commands: the workflow already ran them. Changed files are in review_inputs/changed_files.txt, changed models in review_inputs/changed_models.txt, and the real dbt build output in review_inputs/dbt_build.log. Use that log for each model's Build result, read the model SQL and dbt/models/_schema.yml for conventions 2 and 3, check changed files for dbt run usage for convention 1, and reply in the Output Format from dbt-review.md. Also review the separate jaffle_shop/ project if review_inputs/changed_files.txt lists files under it: its full build output is in review_inputs/jaffle_build.log. It loads raw data from seeds via ref(), so do not apply convention 3 to it; instead check that every model has not_null and unique tests on its primary key (in the .yml next to each model) and that no model SQL hardcodes a database or schema name. Add a jaffle_shop section in the same format, with Build PASS/FAIL taken from that log." \
             -w "$GITHUB_WORKSPACE" \
             --allowed-tools "read,grep,glob" \
             > review.md 2> review.err
