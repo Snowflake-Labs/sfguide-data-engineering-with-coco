@@ -1,6 +1,6 @@
 name: jaffle_shop
 
-profile: jaffle_shop
+profile: coco_de_guide
 
 seed-paths: ["seeds"]
 model-paths: ["models"]
