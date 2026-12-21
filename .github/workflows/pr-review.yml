@@ -87,6 +87,9 @@ jobs:
         run: |
           set +e
           cortex --print "Use the dbt-review agent to review the changes in this PR" \
+            -w "$GITHUB_WORKSPACE" \
+            --plugin-dir "$GITHUB_WORKSPACE/.cortex/plugins/coco-de-guide" \
+            --allowed-tools "Bash(git *),Bash(dbt *),read,grep,glob" \
             > review.md 2> review.err
           status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
