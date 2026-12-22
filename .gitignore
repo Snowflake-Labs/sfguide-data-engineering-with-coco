@@ -1,0 +1,12 @@
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Credentials
+dbt/profiles.yml
+.env
+
+# Mac files
+.DS_Store

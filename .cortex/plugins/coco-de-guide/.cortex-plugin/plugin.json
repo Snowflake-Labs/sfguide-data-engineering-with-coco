@@ -1,0 +1,27 @@
+{
+  "name": "coco-de-guide",
+  "version": "1.0.0",
+  "description": "dbt conventions, skills, agents, and hooks for the Data Engineering with CoCo guide project",
+  "author": {
+    "name": "wondi woldetensay",
+    "email": "wondts@gmail.com"
+  },
+  "skills": "./skills",
+  "agents": "./agents",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Program Files/Git/bin/bash.exe\" .cortex/plugins/coco-de-guide/hooks/validate-bash.sh",
+            "timeout": 10,
+            "enabled": true,
+            "statusMessage": "Checking for production dbt runs..."
+          }
+        ]
+      }
+    ]
+  }
+}
