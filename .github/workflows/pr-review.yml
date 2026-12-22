@@ -1,0 +1,163 @@
+name: PR dbt Review
+
+on:
+  pull_request:
+    paths:
+      - "dbt/models/**"
+      - "jaffle_shop/**"
+      - ".github/workflows/pr-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dbt-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Snowflake connection
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SNOWFLAKE_ACCOUNT" ] || [ -z "$SNOWFLAKE_PRIVATE_KEY" ]; then
+            echo "::error::SNOWFLAKE_ACCOUNT and SNOWFLAKE_PRIVATE_KEY secrets must be set"
+            exit 1
+          fi
+          mkdir -p ~/.snowflake
+          key_file="$HOME/.snowflake/ci_rsa_key.p8"
+          # Rebuild the PEM so pasted secrets with lost/CRLF/literal-\n line breaks still parse.
+          body="$(printf '%s' "$SNOWFLAKE_PRIVATE_KEY" \
+            | sed -e 's/\\n/ /g' -e 's/-----[A-Z ]*-----//g' | tr -d ' \r\n\t')"
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            printf '%s' "$body" | fold -w 64
+            echo
+            echo "-----END PRIVATE KEY-----"
+          } > "$key_file"
+          chmod 600 "$key_file"
+          if ! openssl pkey -in "$key_file" -noout 2>/dev/null; then
+            echo "::error::SNOWFLAKE_PRIVATE_KEY is not a valid unencrypted PKCS#8 private key"
+            exit 1
+          fi
+          cat > ~/.snowflake/connections.toml <<EOF
+          [default]
+          account = "${SNOWFLAKE_ACCOUNT}"
+          user = "GITHUB_CI_USER"
+          authenticator = "SNOWFLAKE_JWT"
+          private_key_file = "${key_file}"
+          role = "GITHUB_CI_ROLE"
+          warehouse = "DEMO_WH"
+          database = "DEMO_DB"
+          schema = "TPCH_TRANSFORMED_CI"
+          EOF
+          chmod 600 ~/.snowflake/connections.toml
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml <<EOF
+          coco_de_guide:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: "${SNOWFLAKE_ACCOUNT}"
+                user: GITHUB_CI_USER
+                private_key_path: "${key_file}"
+                role: GITHUB_CI_ROLE
+                database: DEMO_DB
+                warehouse: DEMO_WH
+                schema: TPCH_TRANSFORMED_CI
+                threads: 4
+              jaffle_ci:
+                type: snowflake
+                account: "${SNOWFLAKE_ACCOUNT}"
+                user: GITHUB_CI_USER
+                private_key_path: "${key_file}"
+                role: GITHUB_CI_ROLE
+                database: DEMO_DB
+                warehouse: DEMO_WH
+                schema: JAFFLE_SHOP_CI
+                threads: 4
+          EOF
+
+      - name: Install dbt
+        run: pip install --quiet dbt-snowflake
+
+      - name: Install CoCo CLI
+        run: |
+          curl -LsS https://ai.snowflake.com/static/cc-scripts/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build changed dbt models
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          mkdir -p review_inputs
+          base="${BASE_SHA:-origin/main}"
+          git diff --name-only --diff-filter=d "$base" HEAD > review_inputs/changed_files.txt
+          grep -E '^dbt/models/.*\.sql$' review_inputs/changed_files.txt \
+            | xargs -r -n1 basename | sed 's/\.sql$//' > review_inputs/changed_models.txt
+          echo "Changed models:"; cat review_inputs/changed_models.txt
+          if [ -s review_inputs/changed_models.txt ]; then
+            dbt build --project-dir dbt/ --select $(tr '\n' ' ' < review_inputs/changed_models.txt) \
+              > review_inputs/dbt_build.log 2>&1
+            echo "dbt build exit code: $?" >> review_inputs/dbt_build.log
+          else
+            echo "No changed models under dbt/models/; dbt build skipped." > review_inputs/dbt_build.log
+          fi
+          tail -n 30 review_inputs/dbt_build.log
+          # jaffle_shop is small and seed-backed, so build the whole project (seeds, upstream
+          # views, tests) into its own JAFFLE_SHOP_CI schemas whenever anything in it changes.
+          if grep -q '^jaffle_shop/' review_inputs/changed_files.txt; then
+            {
+              dbt deps --project-dir jaffle_shop/ --target jaffle_ci
+              dbt build --project-dir jaffle_shop/ --target jaffle_ci
+              echo "dbt build exit code: $?"
+            } > review_inputs/jaffle_build.log 2>&1
+          else
+            echo "No changes under jaffle_shop/; build skipped." > review_inputs/jaffle_build.log
+          fi
+          tail -n 30 review_inputs/jaffle_build.log
+
+      - name: Run dbt-review agent
+        id: review
+        run: |
+          set +e
+          cortex --print "Review this PR against the conventions in .cortex/plugins/coco-de-guide/agents/dbt-review.md. Do not run any commands: the workflow already ran them. Changed files are in review_inputs/changed_files.txt, changed models in review_inputs/changed_models.txt, and the real dbt build output in review_inputs/dbt_build.log. Use that log for each model's Build result, read the model SQL and dbt/models/_schema.yml for conventions 2 and 3, check changed files for dbt run usage for convention 1, and reply in the Output Format from dbt-review.md. Also review the separate jaffle_shop/ project if review_inputs/changed_files.txt lists files under it: its full build output is in review_inputs/jaffle_build.log. It loads raw data from seeds via ref(), so do not apply convention 3 to it; instead check that every model has not_null and unique tests on its primary key (in the .yml next to each model) and that no model SQL hardcodes a database or schema name. Add a jaffle_shop section in the same format, with Build PASS/FAIL taken from that log." \
+            -w "$GITHUB_WORKSPACE" \
+            --allowed-tools "read,grep,glob" \
+            > review.md 2> review.err
+          status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "cortex exit code: $status"
+          cat review.err >&2
+          if [ "$status" -ne 0 ] || [ ! -s review.md ]; then
+            {
+              echo "## dbt PR Review"
+              echo
+              echo "The dbt-review agent failed (exit code $status). Last lines of its error output:"
+              echo
+              echo '```'
+              tail -n 40 review.err
+              echo '```'
+            } > review.md
+          fi
+
+      - name: Post review as PR comment
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file review.md
+
+      - name: Fail if the review did not run
+        if: steps.review.outputs.status != '0'
+        run: |
+          echo "::error::dbt-review agent exited with code ${{ steps.review.outputs.status }}"
+          exit 1

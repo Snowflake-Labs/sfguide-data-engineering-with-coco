@@ -1,0 +1,9 @@
+models:
+  - name: supplies
+    description: Supply cost data mart. One row per supply cost, so a supply_id can appear more than once.
+    columns:
+      - name: supply_uuid
+        description: The unique key of the supplies mart.
+        data_tests:
+          - not_null
+          - unique

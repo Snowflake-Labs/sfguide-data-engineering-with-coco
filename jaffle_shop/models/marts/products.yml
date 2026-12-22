@@ -1,0 +1,9 @@
+models:
+  - name: products
+    description: Product data mart. One row per product SKU.
+    columns:
+      - name: product_id
+        description: The unique key of the products mart.
+        data_tests:
+          - not_null
+          - unique
