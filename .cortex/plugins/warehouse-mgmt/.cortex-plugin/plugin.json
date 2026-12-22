@@ -1,0 +1,9 @@
+{
+  "name": "warehouse-mgmt",
+  "version": "0.1.0",
+  "description": "Snowflake warehouse management: auditing, right-sizing, resource monitors, cost review, and guardrails on risky warehouse changes",
+  "author": {
+    "name": "wondi woldetensay",
+    "email": "wondts@gmail.com"
+  }
+}

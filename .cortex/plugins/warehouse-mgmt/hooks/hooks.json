@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "sql_execute",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Program Files/Git/bin/bash.exe\" .cortex/plugins/warehouse-mgmt/hooks/validate-warehouse-sql.sh",
+            "timeout": 10,
+            "enabled": true,
+            "statusMessage": "Checking for risky warehouse changes..."
+          }
+        ]
+      }
+    ]
+  }
+}
