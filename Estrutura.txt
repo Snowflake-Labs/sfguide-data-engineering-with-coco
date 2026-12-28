@@ -1,0 +1,12 @@
+├── dbt/
+│   ├── dbt_project.yml
+│   ├── profiles.yml.example
+│   └── models/
+│       ├── _sources.yml
+│       ├── customers.sql
+│       └── orders_summary.sql
+├── scripts/
+│   └── setup.sql
+├── .gitignore
+├── LICENSE
+├── README.md

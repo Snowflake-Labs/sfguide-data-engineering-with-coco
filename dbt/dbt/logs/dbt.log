@@ -1,0 +1,8 @@
+==================== 2026-12-22T20:44:29.756861Z | 01a29f7f-9aad-70a3-bca1-7d36b4fe9bcd ====================
+20:44:29.757123 [info ]: dbt 2.0.20
+20:44:29.757685 [info ]: Started loading project
+20:44:29.758683 [info ]: Finished loading project [  0.00s]
+20:44:29.758833 [error]: [IoError (dbt1001)]: Cannot open file C:\Users\v7mot\OneDrive\Documentos\code\SnowFlake\sfguide-data-engineering-with-coco\dbt\dbt\dbt_project.yml: Failed to open file: C:\Users\v7mot\OneDrive\Documentos\code\SnowFlake\sfguide-data-engineering-with-coco\dbt\dbt\dbt_project.yml: O sistema não pode encontrar o arquivo especificado. (os error 2): O sistema não pode encontrar o arquivo especificado. (os error 2)
+20:44:30.215412 [info ]: 
+==================== Execution Summary =====================
+Finished 'debug' with 1 error [458ms]
